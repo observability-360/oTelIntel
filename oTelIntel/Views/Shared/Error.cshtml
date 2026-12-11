@@ -1,0 +1,18 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <h1 class="oti-page-title mb-0 text-danger">Something went wrong</h1>
+</div>
+
+<div class="p-4">
+    <div class="oti-card">
+        <p class="text-secondary">An error occurred while processing your request.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="mb-0"><strong>Request ID:</strong> <code>@Model.RequestId</code></p>
+        }
+    </div>
+</div>

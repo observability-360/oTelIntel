@@ -1,0 +1,103 @@
+@model oTelIntel.ViewModels.CreateClusterViewModel
+@{
+    ViewData["Title"] = "New Cluster";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item">
+                <a asp-action="Index" class="text-decoration-none">Clusters</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">New Cluster</li>
+        </ol>
+    </nav>
+    <h1 class="oti-page-title mb-0">New Kubernetes Cluster</h1>
+</div>
+
+<div class="p-4">
+    <div class="row">
+        <div class="col-12 col-lg-6">
+            <div class="oti-card">
+                <form asp-action="Create" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-4">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control" maxlength="150" autocomplete="off"
+                               placeholder="e.g. Production EU" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="UseInClusterConfig" class="form-check-input" id="inClusterToggle"
+                                   role="switch" onchange="toggleKubeConfig(this.checked)" />
+                            <label asp-for="UseInClusterConfig" class="form-check-label fw-semibold" for="inClusterToggle">
+                                Use In-Cluster Config
+                            </label>
+                        </div>
+                        <div class="form-text">Enable when oTelIntel runs inside this cluster and should use its pod service account.</div>
+                    </div>
+
+                    <div id="kubeConfigSection" class="mb-4" style="@(Model.UseInClusterConfig ? "display:none" : "")">
+                        <label asp-for="KubeConfigContent" class="form-label fw-semibold"></label>
+                        <textarea asp-for="KubeConfigContent" class="form-control font-monospace" rows="10"
+                                  placeholder="Paste your kubeconfig YAML here…"></textarea>
+                        <span asp-validation-for="KubeConfigContent" class="text-danger small"></span>
+                        <div class="form-text">Paste the contents of your kubeconfig file — the same content as <code>~/.kube/config</code>.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Namespace" class="form-label fw-semibold"></label>
+                        <input asp-for="Namespace" class="form-control font-monospace" maxlength="100" />
+                        <span asp-validation-for="Namespace" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="CollectorServiceName" class="form-label fw-semibold"></label>
+                        <input asp-for="CollectorServiceName" class="form-control font-monospace" maxlength="150" />
+                        <span asp-validation-for="CollectorServiceName" class="text-danger small"></span>
+                        <div class="form-text">The Kubernetes service name of the OTel Collector in the namespace.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="CountConnectorPort" class="form-label fw-semibold"></label>
+                        <input asp-for="CountConnectorPort" class="form-control font-monospace" type="number" min="1" max="65535" />
+                        <span asp-validation-for="CountConnectorPort" class="text-danger small"></span>
+                        <div class="form-text">Prometheus exporter port for the Count Connector.</div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <label asp-for="CountConnectorScrapeAttempts" class="form-label fw-semibold"></label>
+                            <input asp-for="CountConnectorScrapeAttempts" class="form-control font-monospace" type="number" min="1" max="10" />
+                            <span asp-validation-for="CountConnectorScrapeAttempts" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="CountConnectorScrapeDelaySeconds" class="form-label fw-semibold"></label>
+                            <input asp-for="CountConnectorScrapeDelaySeconds" class="form-control font-monospace" type="number" min="1" max="30" />
+                            <span asp-validation-for="CountConnectorScrapeDelaySeconds" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Create Cluster
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        function toggleKubeConfig(inCluster) {
+            document.getElementById('kubeConfigSection').style.display = inCluster ? 'none' : '';
+        }
+    </script>
+}

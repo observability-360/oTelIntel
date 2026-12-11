@@ -1,0 +1,156 @@
+@model oTelIntel.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <h1 class="oti-page-title mb-0">Dashboard</h1>
+</div>
+
+<div class="p-4">
+
+    @* Stat strip *@
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-4">
+
+        <div class="col">
+            <a asp-controller="Applications" asp-action="Index" class="text-decoration-none">
+                <div class="oti-stat-card">
+                    <div class="oti-stat-label"><i class="bi bi-grid-3x3-gap me-1"></i>Applications</div>
+                    <div class="oti-stat-number">@Model.TotalApplications</div>
+                    <div class="oti-stat-sub">@Model.ActiveApplications active</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <div class="oti-stat-card">
+                <div class="oti-stat-label"><i class="bi bi-code-square me-1"></i>Repos</div>
+                <div class="oti-stat-number">@Model.TotalRepos</div>
+                <div class="oti-stat-sub">across all applications</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="oti-stat-card">
+                <div class="oti-stat-label"><i class="bi bi-search me-1"></i>Analyses</div>
+                <div class="oti-stat-number">@Model.AnalysedRepos</div>
+                <div class="oti-stat-sub">of @Model.TotalRepos repos analysed</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="oti-stat-card">
+                <div class="oti-stat-label"><i class="bi bi-shield-check me-1"></i>Verifications</div>
+                <div class="oti-stat-number">@Model.VerifiedClusters</div>
+                <div class="oti-stat-sub">of @Model.TotalClusters clusters verified</div>
+            </div>
+        </div>
+
+    </div>
+
+    @* Detail tiles *@
+    <div class="row g-4">
+
+        <div class="col-12 col-xl-6">
+            <div class="oti-card p-0">
+                <div class="px-4 py-3 border-bottom">
+                    <span class="fw-semibold" style="font-size:0.95rem;">Recent Analyses</span>
+                </div>
+                @if (!Model.RecentAnalyses.Any())
+                {
+                    <div class="oti-empty-state text-center py-4">
+                        <i class="bi bi-search oti-empty-icon d-block"></i>
+                        <p class="text-secondary mt-2 mb-0 small">No repos have been analysed yet.</p>
+                    </div>
+                }
+                else
+                {
+                    <table class="table oti-table-inset mb-0">
+                        <thead>
+                            <tr>
+                                <th>Repo</th>
+                                <th>Last Analysed</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var repo in Model.RecentAnalyses)
+                            {
+                                <tr>
+                                    <td class="fw-medium">@repo.Name</td>
+                                    <td class="text-secondary" style="font-size:0.85rem;">
+                                        @repo.LastAnalysedAt!.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm")
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Repos" asp-action="Edit"
+                                           asp-route-id="@repo.Id"
+                                           class="btn btn-sm btn-outline-secondary py-0">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-6">
+            <div class="oti-card p-0">
+                <div class="px-4 py-3 border-bottom">
+                    <span class="fw-semibold" style="font-size:0.95rem;">Recent Verifications</span>
+                </div>
+                @if (!Model.RecentVerifications.Any())
+                {
+                    <div class="oti-empty-state text-center py-4">
+                        <i class="bi bi-shield-check oti-empty-icon d-block"></i>
+                        <p class="text-secondary mt-2 mb-0 small">No clusters have been verified yet.</p>
+                    </div>
+                }
+                else
+                {
+                    <table class="table oti-table-inset mb-0">
+                        <thead>
+                            <tr>
+                                <th>Application</th>
+                                <th>Cluster</th>
+                                <th>Last Verified</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.RecentVerifications)
+                            {
+                                <tr>
+                                    <td class="fw-medium">@v.ApplicationName</td>
+                                    <td class="fw-medium">@v.ClusterName</td>
+                                    <td class="text-secondary" style="font-size:0.85rem;">
+                                        @v.VerifiedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")
+                                    </td>
+                                    <td>
+                                        @if (v.Success)
+                                        {
+                                            <span class="oti-badge-active">Pass</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="oti-badge-inactive">Fail</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Clusters" asp-action="Edit"
+                                           asp-route-id="@v.ClusterId"
+                                           asp-route-applicationId="@v.ApplicationId"
+                                           class="btn btn-sm btn-outline-secondary py-0">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>

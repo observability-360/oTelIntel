@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - oTelIntel</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/logo.svg" />
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+</head>
+<body class="oti-body">
+
+    <!-- Mobile top bar -->
+    <nav class="navbar navbar-dark oti-topbar d-lg-none px-3">
+        <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">
+            <img src="~/img/logo.svg" class="oti-brand-icon" alt="" aria-hidden="true" /> oTelIntel
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas"
+                aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </nav>
+
+    <div class="oti-shell">
+
+        <!-- Sidebar (desktop) -->
+        <aside class="oti-sidebar d-none d-lg-flex flex-column">
+            @await Html.PartialAsync("_Sidebar")
+        </aside>
+
+        <!-- Sidebar (mobile offcanvas) -->
+        <div class="offcanvas offcanvas-start oti-sidebar" tabindex="-1"
+             id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel">
+            <div class="offcanvas-header border-bottom border-secondary">
+                <span class="offcanvas-title fw-bold text-white" id="sidebarOffcanvasLabel">
+                    <img src="~/img/logo.svg" class="oti-brand-icon" alt="" aria-hidden="true" /> oTelIntel
+                </span>
+                <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body p-0">
+                @await Html.PartialAsync("_Sidebar")
+            </div>
+        </div>
+
+        <!-- Main content -->
+        <div class="oti-content flex-grow-1">
+            <main role="main">
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show mx-4 mt-3" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+                @if (TempData["Warning"] != null)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show mx-4 mt-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Warning"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @RenderBody()
+
+            </main>
+        </div>
+
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

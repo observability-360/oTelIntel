@@ -1,0 +1,465 @@
+@model oTelIntel.ViewModels.EditClusterViewModel
+@using oTelIntel.Models
+@using oTelIntel.Services
+@{
+    ViewData["Title"] = "Edit Cluster";
+    var verResult   = ViewBag.LastVerificationResult as ClusterVerificationResult;
+    var hasAppCtx   = Model.ApplicationId.HasValue;
+
+    // Returns true when a confirmation timestamp matches the scan that produced this result —
+    // meaning the signal was confirmed in the most recent scan, not carried forward from a prior one.
+    bool ThisScan(DateTime? dt) =>
+        dt.HasValue && verResult is not null && verResult.ScanAt != default &&
+        Math.Abs((dt.Value - verResult.ScanAt).TotalSeconds) < 5;
+
+    string ExactUtc(DateTime? dt) =>
+        dt.HasValue ? dt.Value.ToString("dd MMM yyyy HH:mm 'UTC'") : "";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            @if (hasAppCtx)
+            {
+                <li class="breadcrumb-item">
+                    <a asp-controller="Applications" asp-action="Index" class="text-decoration-none">Applications</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a asp-controller="Applications" asp-action="Edit" asp-route-id="@Model.ApplicationId"
+                       class="text-decoration-none">@Model.ApplicationName</a>
+                </li>
+            }
+            else
+            {
+                <li class="breadcrumb-item">
+                    <a asp-action="Index" class="text-decoration-none">Clusters</a>
+                </li>
+            }
+            <li class="breadcrumb-item active" aria-current="page">Edit Cluster</li>
+        </ol>
+    </nav>
+    <h1 class="oti-page-title mb-0">@Model.Name</h1>
+</div>
+
+<div class="p-4">
+    <div class="row g-4">
+
+        <!-- Cluster details form -->
+        <div class="col-12">
+            <div class="oti-card">
+                <form asp-action="Edit" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="ApplicationId" />
+                    <input type="hidden" asp-for="ApplicationName" />
+                    <input type="hidden" asp-for="LastVerifiedAt" />
+
+                    <div class="row g-3 mb-3">
+                        <!-- Row 1: Name | Namespace -->
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Name" class="form-label fw-semibold"></label>
+                            <input asp-for="Name" class="form-control" maxlength="150" autocomplete="off" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Namespace" class="form-label fw-semibold"></label>
+                            <input asp-for="Namespace" class="form-control font-monospace" maxlength="100" />
+                            <span asp-validation-for="Namespace" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Row 2: Auth mode -->
+                        <div class="col-12">
+                            <div class="form-check form-switch mb-1">
+                                <input asp-for="UseInClusterConfig" class="form-check-input" id="inClusterToggle"
+                                       role="switch" onchange="toggleKubeConfig(this.checked)" />
+                                <label asp-for="UseInClusterConfig" class="form-check-label fw-semibold" for="inClusterToggle">
+                                    Use In-Cluster Config
+                                </label>
+                            </div>
+                            <div class="form-text mb-2">Enable when oTelIntel runs inside this cluster and should use its pod service account.</div>
+                        </div>
+                        <div id="kubeConfigSection" class="col-12" style="@(Model.UseInClusterConfig ? "display:none" : "")">
+                            <label asp-for="KubeConfigContent" class="form-label fw-semibold"></label>
+                            @{
+                                var hasStoredContent = Model.KubeConfigContent == EditClusterViewModel.ContentUnchangedSentinel;
+                            }
+                            @if (hasStoredContent)
+                            {
+                                <div id="kubeConfigMasked" class="d-flex align-items-center gap-2 p-3 border rounded mb-1">
+                                    <i class="bi bi-lock-fill text-warning"></i>
+                                    <span class="text-secondary fst-italic flex-grow-1">Content stored — hidden for security</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="replaceKubeConfig()">
+                                        <i class="bi bi-pencil me-1"></i>Replace
+                                    </button>
+                                </div>
+                                <textarea asp-for="KubeConfigContent" class="form-control font-monospace" rows="10"
+                                          placeholder="Paste new kubeconfig YAML here…" style="display:none"></textarea>
+                                <span asp-validation-for="KubeConfigContent" class="text-danger small"></span>
+                                <div id="kubeConfigReplaceHint" class="form-text d-flex justify-content-between align-items-center" style="display:none !important">
+                                    <span>Paste new kubeconfig content to replace the stored value.</span>
+                                    <button type="button" class="btn btn-sm btn-link p-0" onclick="cancelReplaceKubeConfig()">Keep existing</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <textarea asp-for="KubeConfigContent" class="form-control font-monospace" rows="10"
+                                          placeholder="Paste your kubeconfig YAML here…"></textarea>
+                                <span asp-validation-for="KubeConfigContent" class="text-danger small"></span>
+                                <div class="form-text">Paste the contents of your kubeconfig file — the same content as <code>~/.kube/config</code>.</div>
+                            }
+                        </div>
+
+                        <!-- Row 3: CollectorServiceName -->
+                        <div class="col-12">
+                            <label asp-for="CollectorServiceName" class="form-label fw-semibold"></label>
+                            <input asp-for="CollectorServiceName" class="form-control font-monospace" maxlength="150" />
+                            <span asp-validation-for="CollectorServiceName" class="text-danger small"></span>
+                            <div class="form-text">The Kubernetes service name of the OTel Collector in the namespace.</div>
+                        </div>
+
+                        <!-- Row 4: Count Connector settings -->
+                        <div class="col-12 col-md-4">
+                            <label asp-for="CountConnectorPort" class="form-label fw-semibold"></label>
+                            <input asp-for="CountConnectorPort" class="form-control font-monospace" type="number" min="1" max="65535" />
+                            <span asp-validation-for="CountConnectorPort" class="text-danger small"></span>
+                            <div class="form-text">Prometheus exporter port for the Count Connector (per-service emission).</div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label asp-for="CountConnectorScrapeAttempts" class="form-label fw-semibold"></label>
+                            <input asp-for="CountConnectorScrapeAttempts" class="form-control font-monospace" type="number" min="1" max="10" />
+                            <span asp-validation-for="CountConnectorScrapeAttempts" class="text-danger small"></span>
+                            <div class="form-text">Number of scrape attempts — services are shown as emitting if seen in any attempt.</div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label asp-for="CountConnectorScrapeDelaySeconds" class="form-label fw-semibold"></label>
+                            <input asp-for="CountConnectorScrapeDelaySeconds" class="form-control font-monospace" type="number" min="1" max="30" />
+                            <span asp-validation-for="CountConnectorScrapeDelaySeconds" class="text-danger small"></span>
+                            <div class="form-text">Delay in seconds between scrape attempts.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i> Save Changes
+                        </button>
+                        @if (hasAppCtx)
+                        {
+                            <a asp-controller="Applications" asp-action="Edit" asp-route-id="@Model.ApplicationId"
+                               class="btn btn-outline-secondary">Cancel</a>
+                        }
+                        else
+                        {
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Verification — only available when opened from an application context -->
+        @if (hasAppCtx)
+        {
+            <div class="col-12 @(verResult != null ? "" : "col-lg-5")">
+                <div class="oti-card">
+                    <h6 class="fw-semibold mb-3">Verification</h6>
+
+                    @if (Model.LastVerifiedAt.HasValue)
+                    {
+                        <p class="text-secondary small mb-3">
+                            <i class="bi bi-clock me-1"></i>
+                            Last verified: <strong>@Model.LastVerifiedAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</strong>
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="text-secondary small mb-3">This application has not been verified against this cluster yet.</p>
+                    }
+
+                    <div class="d-flex gap-2 flex-wrap">
+                        <form asp-action="Verify" method="post" id="verify-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
+                            <button type="submit" id="verify-btn" class="btn btn-primary">
+                                <i class="bi bi-shield-check me-1"></i> Run Verification
+                            </button>
+                        </form>
+                        <form asp-action="ResetAndVerify" method="post" id="reset-verify-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
+                            <button type="submit" id="reset-verify-btn" class="btn btn-outline-warning"
+                                    title="Clears emission history and runs a fresh verification">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset &amp; Verify
+                            </button>
+                        </form>
+                    </div>
+
+                    @if (verResult != null)
+                    {
+                        <hr class="my-4" />
+
+                        @if (!verResult.Success)
+                        {
+                            <div class="alert alert-danger mb-0">
+                                <i class="bi bi-x-circle-fill me-2"></i>
+                                <strong>Connection failed:</strong> @verResult.ErrorMessage
+                            </div>
+                        }
+                        else
+                        {
+                            <!-- Collector status strip -->
+                            <div class="mb-4">
+                                <p class="fw-semibold small mb-2">OTel Collector</p>
+                                <div class="d-flex flex-wrap gap-3 align-items-center">
+                                    @if (verResult.Collector.Reachable)
+                                    {
+                                        <span class="text-success small oti-tooltip" data-bs-toggle="tooltip" title="A running collector pod was found in the namespace.">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Reachable
+                                        </span>
+                                        <span class="@(verResult.Collector.ReceivingTraces ? "text-success" : "text-secondary") small oti-tooltip" data-bs-toggle="tooltip" title="Collector has accepted trace spans since it last started (from Prometheus metrics).">
+                                            <i class="bi bi-@(verResult.Collector.ReceivingTraces ? "check" : "dash")-circle me-1"></i>Traces
+                                        </span>
+                                        <span class="@(verResult.Collector.ReceivingMetrics ? "text-success" : "text-secondary") small oti-tooltip" data-bs-toggle="tooltip" title="Collector has accepted metric data points since it last started (from Prometheus metrics).">
+                                            <i class="bi bi-@(verResult.Collector.ReceivingMetrics ? "check" : "dash")-circle me-1"></i>Metrics
+                                        </span>
+                                        <span class="@(verResult.Collector.ReceivingLogs ? "text-success" : "text-secondary") small oti-tooltip" data-bs-toggle="tooltip" title="Collector has accepted log records since it last started (from Prometheus metrics).">
+                                            <i class="bi bi-@(verResult.Collector.ReceivingLogs ? "check" : "dash")-circle me-1"></i>Logs
+                                        </span>
+                                        @foreach (var exp in verResult.Collector.Exporters)
+                                        {
+                                            <span class="badge bg-secondary">@exp</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger small"><i class="bi bi-x-circle-fill me-1"></i>Not reachable</span>
+                                    }
+                                </div>
+                                @if (verResult.Collector.Issues.Any())
+                                {
+                                    <ul class="mb-0 mt-2 ps-3 small text-warning-emphasis">
+                                        @foreach (var issue in verResult.Collector.Issues)
+                                        {
+                                            <li>@issue</li>
+                                        }
+                                    </ul>
+                                }
+                                @{
+                                    var fixYaml = CollectorFixYaml.For(verResult.Collector, Model.CollectorServiceName, Model.CountConnectorPort);
+                                }
+                                @if (fixYaml.Count > 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2"
+                                            data-bs-toggle="collapse" data-bs-target="#collectorFixYaml"
+                                            aria-expanded="false" aria-controls="collectorFixYaml">
+                                        <i class="bi bi-filetype-yml me-1"></i>Get YAML
+                                    </button>
+                                    <div class="collapse mt-3" id="collectorFixYaml">
+                                        <p class="small text-secondary">
+                                            Both warnings come from scraping the collector Service through the Kubernetes
+                                            API. A 503 usually means the Service does not expose the port, so start there.
+                                            Restart the collector after changing its config.
+                                        </p>
+                                        @foreach (var snippet in fixYaml)
+                                        {
+                                            <p class="small fw-semibold mb-1">@snippet.Title</p>
+                                            <p class="small text-secondary mb-1">@snippet.Explanation</p>
+                                            <pre class="small bg-body-tertiary border rounded p-2"><code>@snippet.Yaml</code></pre>
+                                        }
+                                        <p class="small fw-semibold mb-1">Check</p>
+                                        <pre class="small bg-body-tertiary border rounded p-2 mb-0"><code>@CollectorFixYaml.CheckCommand(Model.Namespace, Model.CollectorServiceName, Model.CountConnectorPort)</code></pre>
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Services table -->
+                            @if (!verResult.Services.Any())
+                            {
+                                <p class="text-secondary small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    No services were verified. Run a code analysis first.
+                                </p>
+                            }
+                            else
+                            {
+                                <div class="oti-card p-0">
+                                    <div class="px-3 py-2 border-bottom">
+                                        <span class="fw-semibold small">Services (@verResult.Services.Count)</span>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table oti-table-inset mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Service</th>
+                                                    <th class="oti-tooltip" data-bs-toggle="tooltip" title="The OTEL_SERVICE_NAME value configured on the running pod, used to identify this service in telemetry data.">OTel Name</th>
+                                                    <th class="text-center oti-tooltip" data-bs-toggle="tooltip" title="Whether a matching Kubernetes Service or pod was found in the configured namespace.">In Cluster</th>
+                                                    <th class="oti-tooltip" data-bs-toggle="tooltip" title="The name of the Kubernetes Service or pod matched to this service.">K8s Service</th>
+                                                    <th class="text-center oti-tooltip" data-bs-toggle="tooltip" title="Whether OTEL_EXPORTER_OTLP_ENDPOINT is set to a valid URL on the pod — indicating telemetry is being sent to a collector.">OTLP</th>
+                                                    <th class="oti-tooltip" data-bs-toggle="tooltip" title="The telemetry signals (Traces, Metrics, Logs) detected in this service's source code by the analyser.">Signals</th>
+                                                    <th class="oti-tooltip" data-bs-toggle="tooltip" title="Whether the collector has received spans (T), metric data points (M) and log records (L) from this service, based on Count Connector counters. Blank = not determined.">Emitting</th>
+                                                    <th>Issues</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var svc in verResult.Services)
+                                                {
+                                                    <tr>
+                                                        <td class="fw-semibold small">@svc.ServiceName</td>
+                                                        <td class="text-secondary small font-monospace">@svc.OtelServiceName</td>
+                                                        <td class="text-center">
+                                                            @if (svc.FoundInCluster)
+                                                            {
+                                                                <i class="bi bi-check-circle-fill text-success"></i>
+                                                            }
+                                                            else
+                                                            {
+                                                                <i class="bi bi-x-circle-fill text-danger"></i>
+                                                            }
+                                                        </td>
+                                                        <td class="small font-monospace">@svc.K8sServiceName</td>
+                                                        <td class="text-center">
+                                                            @if (!svc.FoundInCluster)
+                                                            {
+                                                                <i class="bi bi-dash text-secondary" title="Service not found in cluster"></i>
+                                                            }
+                                                            else if (svc.OtelEndpointConfigured)
+                                                            {
+                                                                <i class="bi bi-check-circle-fill text-success" title="@svc.OtelEndpoint"></i>
+                                                            }
+                                                            else
+                                                            {
+                                                                <i class="bi bi-x-circle-fill text-danger" title="OTLP endpoint not configured"></i>
+                                                            }
+                                                        </td>
+                                                        <td>
+                                                            <span class="d-flex gap-1">
+                                                                @Html.Raw(svc.HasTraces  ? "<span class=\"badge bg-primary\" title=\"Traces\">T</span>"  : "<span class=\"badge bg-secondary opacity-50\" title=\"No traces\">T</span>")
+                                                                @Html.Raw(svc.HasMetrics ? "<span class=\"badge bg-primary\" title=\"Metrics\">M</span>" : "<span class=\"badge bg-secondary opacity-50\" title=\"No metrics\">M</span>")
+                                                                @Html.Raw(svc.HasLogs    ? "<span class=\"badge bg-primary\" title=\"Logs\">L</span>"    : "<span class=\"badge bg-secondary opacity-50\" title=\"No logs\">L</span>")
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <span class="d-flex gap-1">
+                                                                @if (svc.EmittingTraces == true)
+                                                                {
+                                                                    var tTip = BatchCountText.Append(ThisScan(svc.TracesConfirmedAt) ? "Confirmed this scan" : $"Last confirmed: {ExactUtc(svc.TracesConfirmedAt)}", svc.TracesCount, "spans");
+                                                                    <span class="badge oti-badge-signal @(ThisScan(svc.TracesConfirmedAt) ? "" : "opacity-75")" title="@tTip">T</span>
+                                                                }
+                                                                else if (svc.EmittingTraces == false)
+                                                                {
+                                                                    <span class="badge bg-secondary opacity-50" title="No spans received by collector">T</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="badge bg-secondary opacity-25" title="Not checked">T</span>
+                                                                }
+                                                                @if (svc.EmittingMetrics == true)
+                                                                {
+                                                                    var mTip = BatchCountText.Append(ThisScan(svc.MetricsConfirmedAt) ? "Confirmed this scan" : $"Last confirmed: {ExactUtc(svc.MetricsConfirmedAt)}", svc.MetricsCount, "data points");
+                                                                    <span class="badge oti-badge-signal @(ThisScan(svc.MetricsConfirmedAt) ? "" : "opacity-75")" title="@mTip">M</span>
+                                                                }
+                                                                else if (svc.EmittingMetrics == false)
+                                                                {
+                                                                    <span class="badge bg-secondary opacity-50" title="No application metrics received by collector">M</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="badge bg-secondary opacity-25" title="Not checked">M</span>
+                                                                }
+                                                                @if (svc.EmittingLogs == true)
+                                                                {
+                                                                    var lTip = BatchCountText.Append(ThisScan(svc.LogsConfirmedAt) ? "Confirmed this scan" : $"Last confirmed: {ExactUtc(svc.LogsConfirmedAt)}", svc.LogsCount, "log records");
+                                                                    <span class="badge oti-badge-signal @(ThisScan(svc.LogsConfirmedAt) ? "" : "opacity-75")" title="@lTip">L</span>
+                                                                }
+                                                                else if (svc.EmittingLogs == false)
+                                                                {
+                                                                    <span class="badge bg-secondary opacity-50" title="No log records received by collector">L</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="badge bg-secondary opacity-25" title="Not checked">L</span>
+                                                                }
+                                                            </span>
+                                                        </td>
+                                                        <td class="small">
+                                                            @if (svc.Issues.Any())
+                                                            {
+                                                                <ul class="mb-0 ps-3 text-warning-emphasis">
+                                                                    @foreach (var issue in svc.Issues)
+                                                                    {
+                                                                        <li>@issue</li>
+                                                                    }
+                                                                </ul>
+                                                            }
+                                                            else if (svc.FoundInCluster)
+                                                            {
+                                                                <span class="text-success"><i class="bi bi-check me-1"></i>OK</span>
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    }
+                </div>
+            </div>
+        }
+
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <style>
+        .oti-tooltip {
+            cursor: default;
+            border-bottom: 1px dotted currentColor;
+            text-decoration: none;
+        }
+    </style>
+    @if (hasAppCtx)
+    {
+        <script>
+            function disableBothButtons() {
+                document.getElementById('verify-btn').disabled = true;
+                document.getElementById('reset-verify-btn').disabled = true;
+            }
+            document.getElementById('verify-form').addEventListener('submit', function () {
+                disableBothButtons();
+                document.getElementById('verify-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Verifying…';
+            });
+            document.getElementById('reset-verify-form').addEventListener('submit', function () {
+                disableBothButtons();
+                document.getElementById('reset-verify-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Verifying…';
+            });
+        </script>
+    }
+    <script>
+        function toggleKubeConfig(inCluster) {
+            document.getElementById('kubeConfigSection').style.display = inCluster ? 'none' : '';
+        }
+        function replaceKubeConfig() {
+            document.getElementById('kubeConfigMasked').style.display = 'none';
+            var ta = document.getElementById('KubeConfigContent');
+            ta.value = '';
+            ta.style.display = '';
+            ta.focus();
+            document.getElementById('kubeConfigReplaceHint').style.removeProperty('display');
+        }
+        function cancelReplaceKubeConfig() {
+            var ta = document.getElementById('KubeConfigContent');
+            ta.value = '@EditClusterViewModel.ContentUnchangedSentinel';
+            ta.style.display = 'none';
+            document.getElementById('kubeConfigMasked').style.display = '';
+            document.getElementById('kubeConfigReplaceHint').style.setProperty('display', 'none', 'important');
+        }
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+            new bootstrap.Tooltip(el);
+        });
+    </script>
+}

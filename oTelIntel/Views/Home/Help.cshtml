@@ -1,0 +1,215 @@
+@{
+    ViewData["Title"] = "Help";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <h1 class="oti-page-title mb-0">Help</h1>
+</div>
+
+<div class="p-4">
+
+    <nav class="oti-card mb-4" aria-label="Help contents">
+        <h2 class="h6 fw-semibold">Contents</h2>
+        <ol class="mb-0">
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#system-logic">System logic</a></li>
+            <li><a href="#applications">Applications</a></li>
+            <li><a href="#analyses">Application analyses</a></li>
+            <li><a href="#clusters">Clusters</a></li>
+            <li><a href="#linking-clusters">Linking clusters to applications</a></li>
+            <li><a href="#verifications">Running verifications and understanding the results</a></li>
+            <li><a href="#flows">Viewing flows</a></li>
+            <li><a href="#storage">Data storage</a></li>
+        </ol>
+    </nav>
+
+    <section id="overview" class="oti-card mb-4">
+        <h2 class="h5">Overview</h2>
+        <p>
+            oTelIntel gives you visibility of your OpenTelemetry instrumentation and telemetry pipelines.
+            It answers two questions for each of your services:
+        </p>
+        <ol>
+            <li><strong>Is it instrumented?</strong> oTelIntel analyses the source code to find out whether the service has been set up to produce traces, metrics and logs.</li>
+            <li><strong>Is the telemetry arriving?</strong> oTelIntel checks your Kubernetes cluster to confirm that the running service is actually sending that telemetry to the OpenTelemetry Collector.</li>
+        </ol>
+        <p class="mb-0">
+            Comparing the two shows where instrumentation exists in code but no telemetry reaches the collector,
+            and where the pipeline is working end to end.
+        </p>
+    </section>
+
+    <section id="system-logic" class="oti-card mb-4">
+        <h2 class="h5">System logic</h2>
+        <p>An <strong>application</strong> is the root object. Everything else is attached to it:</p>
+        <ul>
+            <li>An application is linked to one or more <strong>repositories</strong>, which hold its source code.</li>
+            <li>An application is linked to one or more <strong>clusters</strong>, where its services run.</li>
+            <li>Repositories and clusters can be shared, so the same cluster can be linked to several applications.</li>
+        </ul>
+        <p>Work happens in two stages:</p>
+        <ol>
+            <li>
+                <strong>Analysis.</strong> oTelIntel identifies the services in each repository and tries to work out
+                whether each one has been instrumented for OpenTelemetry, and for which signals.
+            </li>
+            <li>
+                <strong>Verification.</strong> oTelIntel then checks whether those services are actually emitting
+                telemetry to the OpenTelemetry Collector in a cluster.
+            </li>
+        </ol>
+        <p class="mb-0">
+            A verification checks one application's services against one cluster, so its results belong to that
+            application and cluster pair. Verifying the same cluster for a different application gives a separate set of results.
+        </p>
+    </section>
+
+    <section id="applications" class="oti-card mb-4">
+        <h2 class="h5">Applications</h2>
+        <p>
+            Open <a asp-controller="Applications" asp-action="Index">Applications</a> to see your applications,
+            and use <strong>Create</strong> to add one. An application has a name, a description and an
+            <strong>Active</strong> flag. Only active applications are included in telemetry tracking.
+        </p>
+        <p class="mb-0">
+            The application's edit page is where you link it to its repositories and clusters. Use the
+            <strong>Link Repo</strong> and <strong>Link Cluster</strong> controls to add a link, and
+            <strong>Unlink</strong> to remove one. Unlinking doesn't delete the repository or cluster.
+        </p>
+    </section>
+
+    <section id="analyses" class="oti-card mb-4">
+        <h2 class="h5">Application analyses</h2>
+        <p>
+            Analysis runs on the repositories linked to an application. To add a repository, give it a name and its
+            Git URL. You can tick <strong>Analyse Now</strong> to analyse it straight away. To re-analyse later,
+            open the repository and use <strong>Run Analysis</strong>. oTelIntel clones the repository, so large
+            repositories may take a minute.
+        </p>
+        <p>
+            Analysis finds the services in the code and supports .NET, Python, JavaScript, Java, Ruby and Elixir.
+            For each service it shows:
+        </p>
+        <ul>
+            <li>the language and the path within the repository</li>
+            <li>the <strong>OTel Service Name</strong> (<code>OTEL_SERVICE_NAME</code>) if one is configured, which is used to match the service to telemetry</li>
+            <li>which signals the code is instrumented for: <strong>T</strong> (traces), <strong>M</strong> (metrics) and <strong>L</strong> (logs)</li>
+        </ul>
+        <p class="mb-0">
+            Each service has an <strong>Include</strong> setting. Clear it to leave a service out of verification,
+            for example a test project or a tool that never runs in the cluster.
+        </p>
+    </section>
+
+    <section id="clusters" class="oti-card mb-4">
+        <h2 class="h5">Clusters</h2>
+        <p>
+            A cluster record tells oTelIntel how to reach a Kubernetes cluster and its OpenTelemetry Collector.
+            Add one from <a asp-controller="Clusters" asp-action="Index">Clusters</a>.
+        </p>
+        <ul>
+            <li><strong>Connection.</strong> Paste the contents of your kubeconfig file. If oTelIntel itself runs inside the cluster, tick <strong>Use In-Cluster Config</strong> to use its pod's service account instead. Stored kubeconfig content is encrypted and never shown again.</li>
+            <li><strong>Kubernetes Namespace.</strong> The namespace your services and the collector run in.</li>
+            <li><strong>OTel Collector Service Name.</strong> The name of the collector's Kubernetes Service in that namespace.</li>
+            <li><strong>Count Connector Port.</strong> The port of the Prometheus exporter that publishes the collector's Count Connector counters (default 8889).</li>
+            <li><strong>Scrape Attempts</strong> and <strong>Scrape Delay.</strong> How many times the counters are read during a verification, and how long to wait between reads. A service counts as emitting if it is seen in any attempt.</li>
+        </ul>
+        <p class="mb-0">
+            Verification needs the collector to have the Count Connector configured. The project README describes
+            the collector configuration required.
+        </p>
+    </section>
+
+    <section id="linking-clusters" class="oti-card mb-4">
+        <h2 class="h5">Linking clusters to applications</h2>
+        <p>
+            Open the application, find <strong>Linked Clusters</strong>, choose a cluster from the list and select
+            <strong>Link Cluster</strong>. If no clusters exist yet, you'll be offered a link to create one first.
+        </p>
+        <p class="mb-0">
+            To verify, open a cluster <em>from the application's page</em>. The verification panel only appears when
+            the cluster is opened in an application's context, because a verification always belongs to one
+            application and one cluster. Unlinking a cluster keeps its verification history.
+        </p>
+    </section>
+
+    <section id="verifications" class="oti-card mb-4">
+        <h2 class="h5">Running verifications and understanding the results</h2>
+        <p>On the cluster page opened from an application, there are two buttons:</p>
+        <ul>
+            <li><strong>Run Verification</strong> checks the application's included services against the cluster.</li>
+            <li>
+                <strong>Reset &amp; Verify</strong> does the same, but first clears the emission history. Normally,
+                a signal confirmed in an earlier run stays confirmed. Use this button when you want to know only
+                what is being emitted now.
+            </li>
+        </ul>
+        <p>
+            A verification first checks that the collector is reachable. For each service it then finds the matching
+            Kubernetes Service or pod and inspects the pod's configuration. Finally it reads the collector's
+            Count Connector counters to see which services are sending which signals.
+        </p>
+        <p>The results table has one row per service:</p>
+        <ul>
+            <li><strong>Service</strong> and <strong>Signals</strong>: the service and the signals its code is instrumented for.</li>
+            <li><strong>In Cluster</strong> and <strong>K8s Service</strong>: whether a matching Kubernetes Service or pod was found, and its name.</li>
+            <li><strong>OTLP</strong>: whether the pod has <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> set to a valid URL.</li>
+            <li><strong>OTel Name</strong>: the <code>OTEL_SERVICE_NAME</code> configured on the running pod.</li>
+            <li>
+                <strong>Emitting</strong>: whether the collector has received spans (T), metric data points (M) and log
+                records (L) from the service. A blank means <em>not determined</em>: the collector isn't counting that
+                signal, or no service has sent it in the last few minutes. That isn't the same as "not emitting".
+            </li>
+        </ul>
+        <p class="mb-0">
+            The <strong>OTel Collector</strong> panel shows whether the collector is reachable and which signals it has
+            accepted overall. Any problems found are listed under <strong>Issues</strong>. oTelIntel keeps the
+            latest 20 runs for each application and cluster pair.
+        </p>
+    </section>
+
+    <section id="flows" class="oti-card mb-4">
+        <h2 class="h5">Viewing flows</h2>
+        <p>
+            <a asp-controller="Flow" asp-action="Index">Flow</a> shows the latest verification as a flow from
+            repository, through Kubernetes, to the OpenTelemetry Collector. Choose an <strong>Application</strong>,
+            then one of its linked <strong>Clusters</strong>. Nothing is shown until both are selected.
+        </p>
+        <p>Each service shows a status and its T, M and L signals:</p>
+        <ul>
+            <li><strong>Flowing</strong>: at least one signal from this service is reaching the collector.</li>
+            <li><strong>No signal</strong>: the collector is counting signals, but none have come from this service.</li>
+            <li><strong>Not determined</strong>: the collector isn't counting these signals, so oTelIntel can't tell.</li>
+        </ul>
+        <p class="mb-0">
+            If the pair hasn't been verified yet, the page says so. Use <strong>Full results &amp; re-verify</strong>
+            to go to the cluster page and run a new verification.
+        </p>
+    </section>
+
+    <section id="storage" class="oti-card">
+        <h2 class="h5">Data storage</h2>
+        <p>
+            By default everything is stored in a local SQLite database. Applications, repositories, clusters and
+            verification results can instead be stored in <strong>SQL Server</strong> or <strong>PostgreSQL</strong>,
+            set up on the <a asp-controller="Settings" asp-action="Index">Settings</a> page. Kubeconfigs and the
+            settings themselves always stay in local SQLite.
+        </p>
+        <p>To move to an external database:</p>
+        <ol>
+            <li>Have a DBA run the schema scripts for that database: <code>db/sqlserver</code> or <code>db/postgres</code>.</li>
+            <li>In Settings, choose the database, save its connection string and use <strong>Test connection</strong>.</li>
+            <li>
+                If oTelIntel already holds data, stop it and copy the data across with
+                <code>migrate-to-sqlserver</code> or <code>migrate-to-postgres</code>.
+            </li>
+            <li>Choose <strong>Use &hellip; after restart</strong>, then restart oTelIntel.</li>
+        </ol>
+        <p class="mb-0">
+            The switch is one-way. If the external database becomes unavailable, oTelIntel will not start;
+            the <code>storage use-sqlite</code> command switches back to local SQLite, without the data written
+            since the switch. The README has the full steps and the permissions the database login needs.
+        </p>
+    </section>
+
+</div>

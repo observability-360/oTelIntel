@@ -1,0 +1,91 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action     = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isAbout    = controller == "Home" && action == "About";
+    var isHelp     = controller == "Home" && action == "Help";
+}
+
+<div class="oti-sidebar-header d-none d-lg-flex align-items-center px-4 py-3">
+    <img src="~/img/logo.svg" class="oti-brand-icon me-2" alt="" aria-hidden="true" />
+    <span class="fw-bold text-white fs-5">oTelIntel</span>
+</div>
+
+<nav class="oti-nav flex-grow-1 px-2 py-3">
+    <ul class="nav flex-column gap-1">
+        <li class="nav-item">
+            <a class="oti-nav-link @(controller == "Home" && !isAbout && !isHelp ? "active" : "")"
+               asp-controller="Home" asp-action="Index">
+                <i class="bi bi-house-fill"></i>
+                <span>Home</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(controller == "Applications" ? "active" : "")"
+               asp-controller="Applications" asp-action="Index">
+                <i class="bi bi-grid-fill"></i>
+                <span>Applications</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(controller == "Repos" ? "active" : "")"
+               asp-controller="Repos" asp-action="Index">
+                <i class="bi bi-git"></i>
+                <span>Repositories</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(controller == "Clusters" ? "active" : "")"
+               asp-controller="Clusters" asp-action="Index">
+                <i class="bi bi-diagram-3"></i>
+                <span>Clusters</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(controller == "Flow" ? "active" : "")"
+               asp-controller="Flow" asp-action="Index">
+                <i class="bi bi-bezier2"></i>
+                <span>Flow</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(controller == "Settings" ? "active" : "")"
+               asp-controller="Settings" asp-action="Index">
+                <i class="bi bi-gear"></i>
+                <span>Settings</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(isHelp ? "active" : "")"
+               asp-controller="Home" asp-action="Help">
+                <i class="bi bi-question-circle"></i>
+                <span>Help</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="oti-nav-link @(isAbout ? "active" : "")"
+               asp-controller="Home" asp-action="About">
+                <i class="bi bi-info-circle"></i>
+                <span>About</span>
+            </a>
+        </li>
+    </ul>
+</nav>
+
+<div class="oti-sidebar-footer px-4 py-3">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="d-flex align-items-center justify-content-between">
+            <span class="text-secondary text-truncate" title="@User.Identity!.Name">
+                <i class="bi bi-person-circle me-1"></i>@User.Identity!.Name
+            </span>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-link text-secondary p-0 text-decoration-none"
+                        title="Sign out">
+                    <i class="bi bi-box-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    }
+    <small class="text-secondary">v1.0.0</small>
+</div>

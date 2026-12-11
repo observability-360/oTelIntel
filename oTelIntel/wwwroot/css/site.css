@@ -1,0 +1,632 @@
+/* =====================================================================
+   oTelIntel – Site Styles
+   ===================================================================== */
+
+/* ---------- Analysis overlay --------------------------------------- */
+.oti-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 35, 0.65);
+    backdrop-filter: blur(3px);
+    z-index: 9999;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+.oti-overlay.d-none {
+    display: none !important;
+}
+
+.oti-overlay-box {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 2.5rem 3rem;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    max-width: 360px;
+    width: 90%;
+}
+
+
+
+/* ---------- Reset / Base ------------------------------------------- */
+html {
+    font-size: 14px;
+    height: 100%;
+}
+
+@media (min-width: 768px) {
+    html { font-size: 15px; }
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background-color: #f4f6f9;
+    color: #1e2330;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- Shell layout -------------------------------------------- */
+.oti-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.oti-shell {
+    display: flex;
+    flex: 1;
+    min-height: 100vh;
+}
+
+/* ---------- Sidebar ------------------------------------------------- */
+.oti-sidebar {
+    width: 220px;
+    min-width: 220px;
+    background-color: #1a1f2e;
+    color: #c8ccd8;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.oti-sidebar-header {
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    min-height: 60px;
+}
+
+.oti-brand-icon {
+    font-size: 1.3rem;
+    height: 1em;
+    width: auto;
+    vertical-align: -0.12em;
+}
+
+/* Nav links */
+.oti-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 7px;
+    color: #9aa0b4;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+}
+
+.oti-nav-link i {
+    font-size: 1rem;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.oti-nav-link:hover {
+    background-color: rgba(255,255,255,0.07);
+    color: #ffffff;
+}
+
+.oti-nav-link.active {
+    background-color: rgba(108, 142, 247, 0.18);
+    color: #7fa4ff;
+}
+
+.oti-sidebar-footer {
+    border-top: 1px solid rgba(255,255,255,0.07);
+    margin-top: auto;
+}
+
+/* ---------- Top bar (mobile) --------------------------------------- */
+.oti-topbar {
+    background-color: #1a1f2e;
+    min-height: 56px;
+    flex-shrink: 0;
+}
+
+/* ---------- Main content ------------------------------------------- */
+.oti-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #f4f6f9;
+    min-width: 0;
+}
+
+/* ---------- Page header -------------------------------------------- */
+.oti-page-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e3e8ef !important;
+}
+
+.oti-page-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1e2330;
+}
+
+/* ---------- Card ---------------------------------------------------- */
+.oti-card {
+    background: #ffffff;
+    border: 1px solid #e3e8ef;
+    border-radius: 10px;
+    padding: 1.75rem;
+}
+
+/* ---------- Table --------------------------------------------------- */
+
+/* Inset table — sits inside an oti-card, no outer border/radius */
+.oti-table-inset thead th {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e3e8ef;
+    color: #6b7280;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.75rem 1rem;
+}
+
+.oti-table-inset tbody td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #f0f3f7;
+    vertical-align: top;
+}
+
+.oti-table-inset tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.oti-table-inset tbody tr:hover {
+    background-color: #fafbfd;
+}
+
+.oti-table {
+    background: #ffffff;
+    border: 1px solid #e3e8ef;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.oti-table thead th {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e3e8ef;
+    color: #6b7280;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.75rem 1rem;
+}
+
+.oti-table tbody td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #f0f3f7;
+    vertical-align: middle;
+}
+
+.oti-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.oti-table tbody tr:hover {
+    background-color: #fafbfd;
+}
+
+/* ---------- Badges -------------------------------------------------- */
+.oti-badge-lang {
+    background-color: #ede9fe;
+    color: #5b21b6;
+    font-weight: 600;
+    font-size: 0.7rem;
+    padding: 0.25em 0.65em;
+    border-radius: 20px;
+}
+
+.oti-badge-signal {
+    background-color: #1641d1;
+    color: #e3e5eb;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.2em 0.55em;
+    border-radius: 20px;
+}
+
+
+.oti-badge-active {
+    background-color: #d1fae5;
+    color: #065f46;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.3em 0.75em;
+    border-radius: 20px;
+}
+
+.oti-badge-inactive {
+    background-color: #f3f4f6;
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.3em 0.75em;
+    border-radius: 20px;
+}
+
+/* ---------- Buttons ------------------------------------------------- */
+.btn-primary {
+    background-color: #4f72f0;
+    border-color: #4f72f0;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: #3a5bdb;
+    border-color: #3a5bdb;
+}
+
+.btn:focus,
+.btn:active:focus,
+.form-control:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 0.2rem rgba(79, 114, 240, 0.25);
+}
+
+/* ---------- Forms --------------------------------------------------- */
+.form-control,
+.form-select {
+    border-color: #d1d9e0;
+    border-radius: 7px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #4f72f0;
+}
+
+.form-check-input:checked {
+    background-color: #4f72f0;
+    border-color: #4f72f0;
+}
+
+/* ---------- Breadcrumb --------------------------------------------- */
+.breadcrumb {
+    font-size: 0.82rem;
+    color: #6b7280;
+}
+
+.breadcrumb-item a {
+    color: #4f72f0;
+}
+
+/* ---------- Empty state -------------------------------------------- */
+.oti-empty-state {
+    color: #9ca3af;
+}
+
+.oti-empty-icon {
+    font-size: 3rem;
+    color: #d1d5db;
+}
+
+/* ---------- Alert --------------------------------------------------- */
+.alert-success {
+    background-color: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+}
+
+/* ---------- Offcanvas (mobile sidebar) ----------------------------- */
+.offcanvas.oti-sidebar {
+    width: 220px !important;
+}
+
+/* ---------- Dashboard stat cards ----------------------------------- */
+.oti-stat-card {
+    background: #ffffff;
+    border: 1px solid #e3e8ef;
+    border-radius: 10px;
+    padding: 1.4rem 1.5rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+a:hover .oti-stat-card {
+    border-color: #c5d0e8;
+    box-shadow: 0 2px 8px rgba(79, 114, 240, 0.08);
+}
+
+.oti-stat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    margin-bottom: 0.5rem;
+}
+
+.oti-stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #4f72f0;
+    line-height: 1.1;
+}
+
+.oti-stat-sub {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    margin-top: 0.3rem;
+}
+
+/* ---------- Telemetry Flow page ------------------------------------ */
+.oti-flow {
+    max-width: 1040px;
+}
+
+/* Summary metrics */
+.oti-flow-summary {
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.oti-flow-metric {
+    flex: 1 1 0;
+    min-width: 170px;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    background: #ffffff;
+    border: 1px solid #e3e8ef;
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+}
+
+.oti-flow-metric-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.oti-flow-metric-icon.is-blue  { background: #eef2fe; color: #4f72f0; }
+.oti-flow-metric-icon.is-teal  { background: #e6f7f1; color: #10b981; }
+.oti-flow-metric-icon.is-slate { background: #eef1f6; color: #64748b; }
+
+.oti-flow-metric-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1e2330;
+    line-height: 1;
+}
+
+.oti-flow-metric-label {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-top: 0.15rem;
+}
+
+/* Board */
+.oti-flow-board {
+    background: #ffffff;
+    border: 1px solid #e3e8ef;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.oti-flow-grid-cols {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(46px, 1.1fr) 46px minmax(46px, 1.1fr) 240px;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 1.25rem;
+}
+
+.oti-flow-head {
+    height: 46px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e3e8ef;
+}
+
+.oti-flow-head span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.oti-flow-head .col-repo      { grid-column: 1; }
+.oti-flow-head .col-k8s       { grid-column: 3; justify-self: center; }
+.oti-flow-head .col-collector { grid-column: 5; justify-self: start; }
+
+.oti-flow-row {
+    height: 58px;
+    border-bottom: 1px solid #f0f3f7;
+    transition: background 0.12s;
+}
+
+.oti-flow-row:last-child { border-bottom: none; }
+.oti-flow-row:hover      { background: #fafbfd; }
+
+/* Repository chip */
+.oti-flow-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    padding: 0.4rem 0.7rem;
+    background: #f4f6fb;
+    border: 1px solid #e3e8ef;
+    border-radius: 8px;
+    color: #1e2330;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.oti-flow-chip i {
+    color: #4f72f0;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.oti-flow-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Connectors */
+.oti-flow-link {
+    display: flex;
+    align-items: center;
+    height: 100%;
+}
+
+.oti-flow-track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: #e3e8ef;
+    overflow: hidden;
+}
+
+.oti-flow-track.is-muted  { background: #e9edf3; }
+.oti-flow-track.is-dashed {
+    background: repeating-linear-gradient(90deg, #cfd8e3 0 5px, transparent 5px 10px);
+}
+
+.oti-flow-track.is-flow-blue::after,
+.oti-flow-track.is-flow-green::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    border-radius: 3px;
+    animation: oti-flow-sheen 1.8s linear infinite;
+}
+
+.oti-flow-track.is-flow-blue::after  { background: linear-gradient(90deg, transparent, #4f72f0, transparent); }
+.oti-flow-track.is-flow-green::after { background: linear-gradient(90deg, transparent, #10b981, transparent); }
+
+@keyframes oti-flow-sheen {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(322%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .oti-flow-track.is-flow-blue::after,
+    .oti-flow-track.is-flow-green::after {
+        animation: none;
+        left: auto;
+        right: 0;
+        opacity: 0.6;
+    }
+}
+
+/* Kubernetes pod node */
+.oti-flow-pod {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+}
+
+.oti-flow-pod.is-present {
+    background: #eef2fe;
+    border: 1.5px solid #4f72f0;
+    color: #4f72f0;
+    box-shadow: 0 0 0 4px rgba(79, 114, 240, 0.08);
+}
+
+.oti-flow-pod.is-absent {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    color: #cbd5e1;
+}
+
+/* Collector status */
+.oti-flow-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.oti-flow-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+}
+
+.oti-flow-dot.is-ok      { background: #e6f7f1; color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.10); }
+.oti-flow-dot.is-off     { background: #fef2f2; color: #ef4444; }
+.oti-flow-dot.is-unknown { background: #f1f5f9; color: #94a3b8; }
+
+.oti-flow-status-text {
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.oti-flow-status-text.is-ok      { color: #059669; }
+.oti-flow-status-text.is-off     { color: #dc2626; }
+.oti-flow-status-text.is-unknown { color: #94a3b8; }
+
+/* Empty state */
+.oti-flow-empty {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 0.9rem;
+}
+
+.oti-flow-empty i {
+    display: block;
+    font-size: 2.2rem;
+    color: #d1d5db;
+    margin-bottom: 0.6rem;
+}
+
+/* Legend */
+.oti-flow-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+    margin-top: 1rem;
+    font-size: 0.78rem;
+    color: #6b7280;
+}
+
+.oti-flow-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.oti-flow-legend .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+}
+
+.oti-flow-legend .dot-ok      { background: #10b981; }
+.oti-flow-legend .dot-off     { background: #ef4444; }
+.oti-flow-legend .dot-unknown { background: #94a3b8; }

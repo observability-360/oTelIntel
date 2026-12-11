@@ -1,0 +1,120 @@
+@using oTelIntel.Models
+@using oTelIntel.ViewModels
+@model oTelIntel.ViewModels.StorageSettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+    string Label(StorageProvider p) => StorageSettingsViewModel.Label(p);
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <h1 class="oti-page-title mb-0">Settings</h1>
+</div>
+
+<div class="p-4">
+    <div class="row">
+        <div class="col-12 col-md-10 col-lg-7">
+            <div class="oti-card">
+                <h2 class="h5 mb-3">Data storage</h2>
+
+                <dl class="row mb-3">
+                    <dt class="col-sm-5">Running on</dt>
+                    <dd class="col-sm-7">@Label(Model.ActiveProvider)</dd>
+                    @if (Model.RestartPending)
+                    {
+                        <dt class="col-sm-5">After restart</dt>
+                        <dd class="col-sm-7"><span class="badge text-bg-warning">@Label(Model.SavedProvider)</span></dd>
+                    }
+                </dl>
+
+                <p class="text-secondary small">
+                    Kubeconfigs and these settings always stay in local SQLite, whichever store holds the
+                    application data. A change of store takes effect when the app restarts.
+                </p>
+
+                @if (Model.ActiveProvider != StorageProvider.Sqlite)
+                {
+                    <div class="alert alert-info mb-0" role="status">
+                        Application data is stored in @Label(Model.ActiveProvider). Switching back is not supported from here,
+                        because data written since the switch exists only in @Label(Model.ActiveProvider).
+                    </div>
+                }
+                else if (Model.RestartPending)
+                {
+                    <div class="alert alert-warning" role="status">
+                        @Label(Model.SavedProvider) will be used after the app restarts.
+                    </div>
+                    <form asp-action="CancelSwitch" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-secondary">Cancel switch</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="SaveConnectionString" method="post" novalidate class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <fieldset class="mb-3" aria-describedby="connection-provider-error">
+                            <legend class="form-label fw-semibold fs-6">Database</legend>
+                            @foreach (var provider in StorageSettingsViewModel.ExternalProviders)
+                            {
+                                var id = $"connection-provider-{provider}";
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" id="@id" name="@nameof(Model.ConnectionProvider)"
+                                           value="@provider" checked="@(Model.ConnectionProvider == provider)" required />
+                                    <label class="form-check-label" for="@id">@Label(provider)</label>
+                                </div>
+                            }
+                            <span id="connection-provider-error" asp-validation-for="ConnectionProvider" class="text-danger small d-block"></span>
+                        </fieldset>
+
+                        <label asp-for="ConnectionString" class="form-label fw-semibold"></label>
+                        @if (Model.HasConnectionString && Model.SavedConnectionProvider is { } saved)
+                        {
+                            <div class="mb-2">
+                                <span class="badge text-bg-success"><i class="bi bi-lock-fill me-1"></i>Configured for @Label(saved)</span>
+                            </div>
+                        }
+                        @* type=password: the saved or attempted value is never rendered back into the page. *@
+                        <input asp-for="ConnectionString" type="password" class="form-control" maxlength="2000"
+                               autocomplete="off" spellcheck="false" aria-describedby="connection-string-help"
+                               placeholder="@(Model.HasConnectionString ? "Enter a new value to replace the saved one" : "")" />
+                        <span asp-validation-for="ConnectionString" class="text-danger small"></span>
+                        <div id="connection-string-help" class="form-text">
+                            Stored encrypted. For example <code>Server=...;Database=...;Encrypt=True</code> for SQL Server, or
+                            <code>Host=...;Database=...;SSL Mode=VerifyFull</code> for PostgreSQL.
+                            The database needs the tables from
+                            @foreach (var provider in StorageSettingsViewModel.ExternalProviders)
+                            {
+                                <span class="d-block">@Label(provider): <code>@StorageSettingsViewModel.SchemaScripts(provider)</code></span>
+                            }
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3">
+                            <i class="bi bi-check-lg me-1"></i> Save connection string
+                        </button>
+                    </form>
+
+                    @if (Model.HasConnectionString && Model.SavedConnectionProvider is { } target)
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            <form asp-action="TestConnection" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-secondary">
+                                    <i class="bi bi-plug me-1"></i> Test connection
+                                </button>
+                            </form>
+                            <form asp-action="UseExternal" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="bi bi-database me-1"></i> Use @Label(target) after restart
+                                </button>
+                            </form>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

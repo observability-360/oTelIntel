@@ -1,0 +1,65 @@
+@model IEnumerable<oTelIntel.Models.Application>
+@{
+    ViewData["Title"] = "Applications";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom d-flex align-items-center justify-content-between">
+    <div>
+        <h1 class="oti-page-title mb-0">Applications</h1>
+        <p class="text-secondary mb-0 mt-1 small">Manage applications whose OpenTelemetry data you want to track.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> New Application
+    </a>
+</div>
+
+<div class="p-4">
+
+    @if (!Model.Any())
+    {
+        <div class="oti-empty-state text-center py-5">
+            <i class="bi bi-grid oti-empty-icon"></i>
+            <h5 class="mt-3 text-secondary">No applications yet</h5>
+            <p class="text-secondary">Create your first application to get started.</p>
+            <a asp-action="Create" class="btn btn-primary mt-2">
+                <i class="bi bi-plus-lg me-1"></i> New Application
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table oti-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var app in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                <a asp-action="Edit" asp-route-id="@app.Id" class="text-decoration-none">@app.Name</a>
+                            </td>
+                            <td class="text-secondary">@(string.IsNullOrWhiteSpace(app.Description) ? "—" : app.Description)</td>
+                            <td class="text-center">
+                                @if (app.IsActive)
+                                {
+                                    <span class="badge oti-badge-active">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge oti-badge-inactive">Inactive</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+</div>

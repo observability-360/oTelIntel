@@ -1,0 +1,218 @@
+@model oTelIntel.ViewModels.FlowViewModel
+@using oTelIntel.ViewModels
+
+@{
+    ViewData["Title"] = "Telemetry Flow";
+
+    int total     = Model.Services.Count;
+    int inCluster = Model.Services.Count(s => s.FoundInCluster);
+    int flowing   = Model.Services.Count(s => s.Status == FlowStatus.Flowing);
+
+    static string SignalClass(bool? emitting) =>
+        emitting == true ? "text-success" : emitting == false ? "text-secondary" : "text-secondary opacity-50";
+    static string SignalIcon(bool? emitting) =>
+        emitting == true ? "bi-check-circle-fill" : emitting == false ? "bi-dash-circle" : "bi-question-circle";
+    static string SignalTitle(string signal, bool? emitting) =>
+        emitting == true ? $"{signal}: received by the collector"
+        : emitting == false ? $"{signal}: none received from this service"
+        : $"{signal}: not determined (collector isn't counting it)";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <h1 class="oti-page-title mb-1">Telemetry Flow</h1>
+    <p class="text-secondary mb-0" style="font-size:0.88rem;">
+        Signal flow from repository through Kubernetes to the OpenTelemetry Collector, for one application and cluster.
+    </p>
+</div>
+
+<div class="p-4">
+    <div class="oti-flow">
+
+        @* ── Pair selection ───────────────────────────────────────────
+           Plain GET form: the selection lives in the URL, so a view can be bookmarked.
+           Changing the application clears the cluster, because cluster options depend on it. *@
+        <form method="get" asp-action="Index" class="oti-card mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-5">
+                    <label for="applicationId" class="form-label fw-semibold">Application</label>
+                    <select id="applicationId" name="applicationId" class="form-select"
+                            onchange="this.form.clusterId.value = ''; this.form.submit();">
+                        <option value="">Select an application…</option>
+                        @foreach (var app in Model.Applications)
+                        {
+                            <option value="@app.Id" selected="@(app.Id == Model.SelectedApplicationId)">@app.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-5">
+                    <label for="clusterId" class="form-label fw-semibold">Cluster</label>
+                    <select id="clusterId" name="clusterId" class="form-select"
+                            disabled="@(Model.SelectedApplicationId is null)"
+                            onchange="this.form.submit();">
+                        <option value="">
+                            @(Model.SelectedApplicationId is null ? "Select an application first"
+                              : Model.Clusters.Count == 0 ? "No clusters linked to this application"
+                              : "Select a cluster…")
+                        </option>
+                        @foreach (var cluster in Model.Clusters)
+                        {
+                            <option value="@cluster.Id" selected="@(cluster.Id == Model.SelectedClusterId)">@cluster.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-diagram-3 me-1"></i> View
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        @if (Model.State == FlowBoardState.NoSelection)
+        {
+            <div class="oti-flow-board">
+                <div class="oti-flow-empty">
+                    <i class="bi bi-diagram-2"></i>
+                    Select an application and cluster to view its latest verification.
+                </div>
+            </div>
+        }
+        else if (Model.State == FlowBoardState.NotVerified)
+        {
+            <div class="oti-flow-board">
+                <div class="oti-flow-empty">
+                    <i class="bi bi-shield-exclamation"></i>
+                    This application hasn't been verified against this cluster yet.
+                    <div class="mt-3">
+                        <a asp-controller="Clusters" asp-action="Edit"
+                           asp-route-id="@Model.SelectedClusterId"
+                           asp-route-applicationId="@Model.SelectedApplicationId"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-shield-check me-1"></i> Go to verification
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="text-secondary small mb-3">
+                <i class="bi bi-clock me-1"></i>
+                Latest run: <strong>@Model.VerifiedAt!.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</strong>
+                <a asp-controller="Clusters" asp-action="Edit"
+                   asp-route-id="@Model.SelectedClusterId"
+                   asp-route-applicationId="@Model.SelectedApplicationId"
+                   class="ms-2 text-decoration-none">Full results &amp; re-verify</a>
+            </p>
+
+            @if (!Model.RunSucceeded && !string.IsNullOrEmpty(Model.RunErrorMessage))
+            {
+                <div class="alert alert-warning small">
+                    <strong>The latest run could not connect to the cluster:</strong> @Model.RunErrorMessage
+                </div>
+            }
+
+            @* ── Summary metrics ─────────────────────────────────────────── *@
+            <div class="oti-flow-summary">
+                <div class="oti-flow-metric">
+                    <span class="oti-flow-metric-icon is-blue"><i class="bi bi-collection"></i></span>
+                    <span>
+                        <span class="oti-flow-metric-value">@total</span>
+                        <span class="oti-flow-metric-label d-block">Services verified</span>
+                    </span>
+                </div>
+                <div class="oti-flow-metric">
+                    <span class="oti-flow-metric-icon is-slate"><i class="bi bi-box-seam"></i></span>
+                    <span>
+                        <span class="oti-flow-metric-value">@inCluster</span>
+                        <span class="oti-flow-metric-label d-block">Found in cluster</span>
+                    </span>
+                </div>
+                <div class="oti-flow-metric">
+                    <span class="oti-flow-metric-icon is-teal"><i class="bi bi-broadcast"></i></span>
+                    <span>
+                        <span class="oti-flow-metric-value">@flowing</span>
+                        <span class="oti-flow-metric-label d-block">Reaching the collector</span>
+                    </span>
+                </div>
+            </div>
+
+            @* ── Flow board ──────────────────────────────────────────────── *@
+            <div class="oti-flow-board">
+
+                <div class="oti-flow-grid-cols oti-flow-head">
+                    <span class="col-repo"><i class="bi bi-git"></i>Repository</span>
+                    <span class="col-k8s"><i class="bi bi-box-seam"></i>Kubernetes</span>
+                    <span class="col-collector"><i class="bi bi-diagram-3"></i>OTel Collector</span>
+                </div>
+
+                @if (total == 0)
+                {
+                    <div class="oti-flow-empty">
+                        <i class="bi bi-diagram-2"></i>
+                        The latest run checked no services. Make sure the application's repositories are analysed and their services included.
+                    </div>
+                }
+                else
+                {
+                    @foreach (var svc in Model.Services)
+                    {
+                        string collectorLink = svc.Status switch
+                        {
+                            FlowStatus.Flowing  => "is-flow-green",
+                            FlowStatus.NoSignal => "is-muted",
+                            _                   => "is-dashed"
+                        };
+
+                        (string dotClass, string icon, string label) status = svc.Status switch
+                        {
+                            FlowStatus.Flowing  => ("is-ok",      "bi-check-lg", "Flowing"),
+                            FlowStatus.NoSignal => ("is-off",     "bi-x-lg",     "No signal"),
+                            _                   => ("is-unknown", "bi-dash-lg",  "Not determined")
+                        };
+
+                        <div class="oti-flow-grid-cols oti-flow-row">
+                            <div class="oti-flow-cell-repo">
+                                <span class="oti-flow-chip" title="@svc.Name">
+                                    <i class="bi bi-hdd-network"></i>
+                                    <span class="oti-flow-chip-name">@svc.Name</span>
+                                </span>
+                            </div>
+
+                            <div class="oti-flow-link">
+                                <span class="oti-flow-track is-flow-blue"></span>
+                            </div>
+
+                            <div class="oti-flow-pod @(svc.FoundInCluster ? "is-present" : "is-absent")"
+                                 title="@(svc.FoundInCluster ? "Found in this cluster" : "Not found in this cluster")">
+                                <i class="bi bi-box-seam"></i>
+                            </div>
+
+                            <div class="oti-flow-link">
+                                <span class="oti-flow-track @collectorLink"></span>
+                            </div>
+
+                            <div class="oti-flow-status">
+                                <span class="oti-flow-dot @status.dotClass"><i class="bi @status.icon"></i></span>
+                                <span class="oti-flow-status-text @status.dotClass">@status.label</span>
+                                <span class="ms-2 small text-nowrap">
+                                    <span class="@SignalClass(svc.EmittingTraces)" title="@SignalTitle("Traces", svc.EmittingTraces)"><i class="bi @SignalIcon(svc.EmittingTraces)"></i> T</span>
+                                    <span class="ms-1 @SignalClass(svc.EmittingMetrics)" title="@SignalTitle("Metrics", svc.EmittingMetrics)"><i class="bi @SignalIcon(svc.EmittingMetrics)"></i> M</span>
+                                    <span class="ms-1 @SignalClass(svc.EmittingLogs)" title="@SignalTitle("Logs", svc.EmittingLogs)"><i class="bi @SignalIcon(svc.EmittingLogs)"></i> L</span>
+                                </span>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            @* ── Legend ──────────────────────────────────────────────────── *@
+            <div class="oti-flow-legend">
+                <span><span class="dot dot-ok"></span>At least one signal reaching the collector</span>
+                <span><span class="dot dot-off"></span>Signals counted — none from this service</span>
+                <span><span class="dot dot-unknown"></span>Collector isn't counting these signals</span>
+            </div>
+        }
+
+    </div>
+</div>

@@ -1,0 +1,345 @@
+@model oTelIntel.Models.ClusterVerificationResult
+@using oTelIntel.Models
+@{
+    ViewData["Title"] = "Verification Results";
+    var cluster     = (Cluster)ViewBag.Cluster;
+    var application = (oTelIntel.Models.Application)ViewBag.Application;
+
+    bool ThisScan(DateTime? dt) =>
+        dt.HasValue && Model.ScanAt != default &&
+        Math.Abs((dt.Value - Model.ScanAt).TotalSeconds) < 5;
+}
+
+@functions {
+    static string Relative(DateTime? dt)
+    {
+        if (!dt.HasValue) return "";
+        var age = DateTime.UtcNow - dt.Value;
+        if (age.TotalMinutes < 2)  return "just now";
+        if (age.TotalHours  < 1)   return $"{(int)age.TotalMinutes}m ago";
+        if (age.TotalDays   < 1)   return $"{(int)age.TotalHours}h ago";
+        if (age.TotalDays   < 7)   return $"{(int)age.TotalDays}d ago";
+        return dt.Value.ToString("dd MMM yyyy");
+    }
+
+    static string ExactUtc(DateTime? dt) =>
+        dt.HasValue ? dt.Value.ToString("dd MMM yyyy HH:mm 'UTC'") : "";
+}
+
+<div class="oti-page-header px-4 pt-4 pb-3 border-bottom">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item">
+                <a asp-controller="Applications" asp-action="Index" class="text-decoration-none">Applications</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Applications" asp-action="Edit" asp-route-id="@application.Id"
+                   class="text-decoration-none">@application.Name</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Clusters" asp-action="Edit" asp-route-id="@cluster.Id"
+                   class="text-decoration-none">@cluster.Name</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Verification Results</li>
+        </ol>
+    </nav>
+    <h1 class="oti-page-title mb-0">Verification — @cluster.Name</h1>
+</div>
+
+<div class="p-4">
+
+    @if (!Model.Success)
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-x-circle-fill me-2"></i>
+            <strong>Connection failed:</strong> @Model.ErrorMessage
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+
+            <!-- Services -->
+            <div class="col-12">
+                <div class="oti-card p-0">
+                    <div class="px-4 py-3 border-bottom">
+                        <h6 class="fw-semibold mb-0">Services</h6>
+                    </div>
+
+                    @if (!Model.Services.Any())
+                    {
+                        <div class="oti-empty-state text-center py-5 px-4">
+                            <i class="bi bi-boxes oti-empty-icon"></i>
+                            <p class="text-secondary mt-2 mb-0">No services found for this application. Run a code analysis first.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <table class="table oti-table-inset mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>OTel Service Name</th>
+                                    <th class="text-center">In Cluster</th>
+                                    <th>K8s Service</th>
+                                    <th class="text-center">OTLP Endpoint</th>
+                                    <th>Code Signals</th>
+                                    <th>Emitting</th>
+                                    <th>Issues</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var svc in Model.Services)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@svc.ServiceName</td>
+                                        <td class="text-secondary small font-monospace">@svc.OtelServiceName</td>
+                                        <td class="text-center">
+                                            @if (svc.FoundInCluster)
+                                            {
+                                                <i class="bi bi-check-circle-fill text-success" title="Found"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-x-circle-fill text-danger" title="Not found"></i>
+                                            }
+                                        </td>
+                                        <td class="small font-monospace">@svc.K8sServiceName</td>
+                                        <td class="text-center">
+                                            @if (!svc.FoundInCluster)
+                                            {
+                                                <i class="bi bi-dash text-secondary"></i>
+                                            }
+                                            else if (svc.OtelEndpointConfigured)
+                                            {
+                                                <i class="bi bi-check-circle-fill text-success" title="@svc.OtelEndpoint"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-x-circle-fill text-danger" title="Not configured"></i>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="d-flex gap-1">
+                                                @Html.Raw(svc.HasTraces  ? "<span class=\"badge oti-badge-signal\" title=\"Traces\">T</span>"  : "<span class=\"badge bg-secondary opacity-50\" title=\"No traces\">T</span>")
+                                                @Html.Raw(svc.HasMetrics ? "<span class=\"badge oti-badge-signal\" title=\"Metrics\">M</span>" : "<span class=\"badge bg-secondary opacity-50\" title=\"No metrics\">M</span>")
+                                                @Html.Raw(svc.HasLogs    ? "<span class=\"badge oti-badge-signal\" title=\"Logs\">L</span>"    : "<span class=\"badge bg-secondary opacity-50\" title=\"No logs\">L</span>")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="d-flex gap-1 flex-wrap align-items-baseline">
+                                                @if (svc.EmittingTraces == true)
+                                                {
+                                                    if (ThisScan(svc.TracesConfirmedAt))
+                                                    {
+                                                        <span class="badge oti-badge-signal" title="@(BatchCountText.Append("Confirmed this scan", svc.TracesCount, "spans"))">T</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="d-inline-flex align-items-baseline gap-1">
+                                                            <span class="badge oti-badge-signal opacity-75" title="@(BatchCountText.Append($"Last confirmed: {ExactUtc(svc.TracesConfirmedAt)}", svc.TracesCount, "spans"))">T</span>
+                                                            <small class="text-secondary" title="Last confirmed: @ExactUtc(svc.TracesConfirmedAt)" style="font-size:0.7em;">@Relative(svc.TracesConfirmedAt)</small>
+                                                        </span>
+                                                    }
+                                                }
+                                                else if (svc.EmittingTraces == false)
+                                                {
+                                                    <span class="badge bg-secondary opacity-50" title="No spans received by collector">T</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary opacity-25" title="Not checked">T</span>
+                                                }
+                                                @if (svc.EmittingMetrics == true)
+                                                {
+                                                    if (ThisScan(svc.MetricsConfirmedAt))
+                                                    {
+                                                        <span class="badge oti-badge-signal" title="@(BatchCountText.Append("Confirmed this scan", svc.MetricsCount, "data points"))">M</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="d-inline-flex align-items-baseline gap-1">
+                                                            <span class="badge oti-badge-signal opacity-75" title="@(BatchCountText.Append($"Last confirmed: {ExactUtc(svc.MetricsConfirmedAt)}", svc.MetricsCount, "data points"))">M</span>
+                                                            <small class="text-secondary" title="Last confirmed: @ExactUtc(svc.MetricsConfirmedAt)" style="font-size:0.7em;">@Relative(svc.MetricsConfirmedAt)</small>
+                                                        </span>
+                                                    }
+                                                }
+                                                else if (svc.EmittingMetrics == false)
+                                                {
+                                                    <span class="badge bg-secondary opacity-50" title="No application metrics received by collector">M</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary opacity-25" title="Not checked">M</span>
+                                                }
+                                                @if (svc.EmittingLogs == true)
+                                                {
+                                                    if (ThisScan(svc.LogsConfirmedAt))
+                                                    {
+                                                        <span class="badge oti-badge-signal" title="@(BatchCountText.Append("Confirmed this scan", svc.LogsCount, "log records"))">L</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="d-inline-flex align-items-baseline gap-1">
+                                                            <span class="badge oti-badge-signal opacity-75" title="@(BatchCountText.Append($"Last confirmed: {ExactUtc(svc.LogsConfirmedAt)}", svc.LogsCount, "log records"))">L</span>
+                                                            <small class="text-secondary" title="Last confirmed: @ExactUtc(svc.LogsConfirmedAt)" style="font-size:0.7em;">@Relative(svc.LogsConfirmedAt)</small>
+                                                        </span>
+                                                    }
+                                                }
+                                                else if (svc.EmittingLogs == false)
+                                                {
+                                                    <span class="badge bg-secondary opacity-50" title="No log records received by collector">L</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary opacity-25" title="Not checked">L</span>
+                                                }
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (svc.Issues.Any())
+                                            {
+                                                <ul class="mb-0 ps-3 small text-warning">
+                                                    @foreach (var issue in svc.Issues)
+                                                    {
+                                                        <li>@issue</li>
+                                                    }
+                                                </ul>
+                                            }
+                                            else if (svc.FoundInCluster)
+                                            {
+                                                <span class="text-success small"><i class="bi bi-check me-1"></i>OK</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+
+            <!-- OTel Collector -->
+            <div class="col-12 col-lg-6">
+                <div class="oti-card">
+                    <h6 class="fw-semibold mb-3">OTel Collector — @cluster.CollectorServiceName</h6>
+
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            @if (Model.Collector.Reachable)
+                            {
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                <span class="fw-semibold">Reachable</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-x-circle-fill text-danger"></i>
+                                <span class="fw-semibold">Not reachable</span>
+                            }
+                        </div>
+                    </div>
+
+                    @if (Model.Collector.Reachable)
+                    {
+                        <table class="table table-sm mb-3">
+                            <tbody>
+                                <tr>
+                                    <td class="text-secondary">Receiving Traces</td>
+                                    <td>@Html.Raw(Model.Collector.ReceivingTraces ? "<i class=\"bi bi-check-circle-fill text-success\"></i> Yes" : "<i class=\"bi bi-x-circle text-secondary\"></i> No")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary">Receiving Metrics</td>
+                                    <td>@Html.Raw(Model.Collector.ReceivingMetrics ? "<i class=\"bi bi-check-circle-fill text-success\"></i> Yes" : "<i class=\"bi bi-x-circle text-secondary\"></i> No")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary">Receiving Logs</td>
+                                    <td>@Html.Raw(Model.Collector.ReceivingLogs ? "<i class=\"bi bi-check-circle-fill text-success\"></i> Yes" : "<i class=\"bi bi-x-circle text-secondary\"></i> No")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary">Log Scan</td>
+                                    <td>
+                                        @if (Model.Collector.LogScan == LogScanOutcome.Success)
+                                        {
+                                            if (Model.Collector.LogErrors.Any())
+                                            {
+                                                <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                                                <span>@Model.Collector.LogErrors.Count error(s) found</span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-check-circle-fill text-success"></i> <span>No errors</span>
+                                            }
+                                        }
+                                        else if (Model.Collector.LogScan == LogScanOutcome.AccessDenied)
+                                        {
+                                            <i class="bi bi-lock-fill text-warning"></i> <span class="text-warning">Access denied</span>
+                                        }
+                                        else if (Model.Collector.LogScan == LogScanOutcome.Unavailable)
+                                        {
+                                            <i class="bi bi-dash-circle text-secondary"></i> <span class="text-secondary">Unavailable</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-dash text-secondary"></i> <span class="text-secondary">Not checked</span>
+                                        }
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        @if (Model.Collector.Exporters.Any())
+                        {
+                            <div class="mb-3">
+                                <p class="small fw-semibold mb-1">Configured Exporters</p>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var exporter in Model.Collector.Exporters)
+                                    {
+                                        <span class="badge oti-badge-lang">@exporter</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-secondary small">No exporter configuration found in ConfigMap.</p>
+                        }
+                    }
+
+                    @if (Model.Collector.LogErrors.Any())
+                    {
+                        <div class="mb-3">
+                            <p class="small fw-semibold mb-1">Log Errors (@Model.Collector.LogErrors.Count)</p>
+                            <div class="border rounded p-2 bg-body-tertiary" style="max-height:200px;overflow-y:auto;">
+                                <ul class="mb-0 ps-3 small font-monospace text-body-secondary">
+                                    @foreach (var entry in Model.Collector.LogErrors)
+                                    {
+                                        <li>@entry</li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    }
+
+                    @if (Model.Collector.Issues.Any())
+                    {
+                        <ul class="mb-0 ps-3 small text-warning">
+                            @foreach (var issue in Model.Collector.Issues)
+                            {
+                                <li>@issue</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+        </div>
+    }
+
+    <div class="mt-4">
+        <a asp-controller="Clusters" asp-action="Edit" asp-route-id="@cluster.Id"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Cluster
+        </a>
+    </div>
+
+</div>
