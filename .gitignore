@@ -1,0 +1,78 @@
+# Build outputs
+bin/
+obj/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# ASP.NET Core
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json
+
+# Secrets
+secrets.json
+*.pfx
+*.p12
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Publish output
+publish/
+**/Properties/PublishProfiles/
+
+# Test results
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+#downloaded repos
+repos/
+/.claude/settings.local.json
+/.codegraph/.gitignore
+
+# Continuous-learning session logs (local only)
+continuous-learning-log-*.txt
+
+# Private working files: kept locally, never pushed
+/spec/
+/.claude/
+/CLAUDE.md
+/agent-review.md
+/.codegraph/
+/deploy.ps1
+
+# config/ is private.
+/config/*
