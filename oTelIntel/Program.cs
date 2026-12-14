@@ -100,14 +100,23 @@ if (useOtlpExporter) openTelemetry.UseOtlpExporter();
 builder.Services.AddControllersWithViews();
 builder.Services.AddAntiforgery();
 
-// ── Authentication & authorization (single-admin cookie auth) ──────────────────
+// ── Authentication & authorization (optional single-admin cookie auth) ─────────
+// Login is required only when Auth:Username and Auth:PasswordHash are both set. With neither set the
+// app runs open: it is a single-operator utility, and a mandatory login was friction on a local run.
 builder.Services.AddOptions<AuthOptions>()
     .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
     .Validate(
-        o => builder.Environment.IsDevelopment()
-             || (!string.IsNullOrWhiteSpace(o.Username) && !string.IsNullOrWhiteSpace(o.PasswordHash)),
-        "Auth:Username and Auth:PasswordHash must be configured outside Development.")
+        o => !o.IsPartiallyConfigured,
+        "Set both Auth:Username and Auth:PasswordHash to require a login, or neither to run without one.")
     .ValidateOnStart();
+
+var authEnabled = (builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>() ?? new AuthOptions())
+    .IsEnabled;
+
+if (!authEnabled)
+    Console.WriteLine(
+        "WARNING: Auth:Username and Auth:PasswordHash are not configured. Login is DISABLED and anyone " +
+        "who can reach this app can use its stored kubeconfigs. Configure both before exposing it on a network.");
 
 builder.Services.AddSingleton<IAdminAuthenticator, AdminAuthenticator>();
 builder.Services.AddSingleton<ILoginThrottle, LoginThrottle>();
@@ -126,11 +135,15 @@ builder.Services
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     });
 
-// Authenticated by default: every endpoint requires auth unless it opts out with [AllowAnonymous].
+// With login enabled, every endpoint requires auth unless it opts out with [AllowAnonymous].
+// With login disabled there is no fallback policy, so every endpoint is open.
 builder.Services.AddAuthorization(options =>
-    options.FallbackPolicy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build());
+{
+    if (authEnabled)
+        options.FallbackPolicy = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build();
+});
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=otelIntel.01.db";

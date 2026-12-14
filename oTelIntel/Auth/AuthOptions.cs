@@ -15,4 +15,16 @@ public sealed class AuthOptions
 
     /// <summary>PBKDF2 hash string (see <see cref="AdminPasswordHasher"/>). Not a plaintext password.</summary>
     public string PasswordHash { get; set; } = string.Empty;
+
+    /// <summary>
+    /// True when both values are set: every page then requires a login. When neither is set the app
+    /// runs without a login, which suits a single operator on a trusted machine.
+    /// </summary>
+    public bool IsEnabled => !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrWhiteSpace(PasswordHash);
+
+    /// <summary>
+    /// Only one of the two values is set. That is almost always a typo or a missing secret, so startup
+    /// fails rather than silently running without a login.
+    /// </summary>
+    public bool IsPartiallyConfigured => string.IsNullOrWhiteSpace(Username) != string.IsNullOrWhiteSpace(PasswordHash);
 }

@@ -53,8 +53,8 @@ The [Verification process in detail](#verification-process-in-detail) section de
 - **Access to a Kubernetes cluster.** Use the kubeconfig content saved against the cluster, or the in-cluster service account when oTelIntel runs inside the cluster.
 - **Git repositories reachable over HTTPS.** Only `https` repository URLs are accepted.
 - **An OpenTelemetry Collector with the Count Connector exposed through a Prometheus exporter on port 8889.** See [OpenTelemetry Collector configuration](#opentelemetry-collector-configuration).
-- **Outside Development, these settings are required.** Supply them as environment variables or Kubernetes Secrets, never in committed files:
-  - `Auth:Username` and `Auth:PasswordHash`: the single admin login. Generate the hash from the `oTelIntel` project folder with `dotnet run -- hash-password`, which prompts for the password.
+- **Optional login.** By default oTelIntel has no login, and anyone who can reach it can use the kubeconfigs it stores. Before exposing it on a shared network or in a cluster, set both `Auth:Username` and `Auth:PasswordHash` to require a single admin login. Generate the hash from the `oTelIntel` project folder with `dotnet run -- hash-password`, which prompts for the password and prints the hash; it does not save it. Setting only one of the two stops the app at startup. Supply them as environment variables (`Auth__Username`, `Auth__PasswordHash`) or Kubernetes Secrets, never in committed files.
+- **Outside Development, this setting is required.** Supply it as an environment variable or Kubernetes Secret, never in a committed file:
   - `Secrets:MasterKey`: protects the encryption keys for stored kubeconfigs and connection strings. Back it up: if it is lost, the encrypted kubeconfigs cannot be recovered.
 - **Docker** (optional), only to run the SQL Server and PostgreSQL tests. See [Running the tests](#running-the-tests).
 

@@ -25,8 +25,7 @@ public sealed class AdminAuthenticator(IOptions<AuthOptions> options) : IAdminAu
 {
     private readonly AuthOptions _options = options.Value;
 
-    public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(_options.Username) && !string.IsNullOrWhiteSpace(_options.PasswordHash);
+    public bool IsConfigured => _options.IsEnabled;
 
     public string Username => _options.Username;
 

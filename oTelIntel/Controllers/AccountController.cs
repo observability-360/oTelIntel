@@ -17,7 +17,8 @@ public class AccountController(
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
-        if (User.Identity?.IsAuthenticated == true)
+        // With login disabled there is nothing to sign in to; a bookmarked login page goes straight in.
+        if (!authenticator.IsConfigured || User.Identity?.IsAuthenticated == true)
             return RedirectToLocalOrHome(returnUrl);
 
         ViewData["ReturnUrl"] = returnUrl;

@@ -22,9 +22,9 @@ public class AccountControllerTests
 {
     // ── Test doubles (hand-rolled, matching the no-Moq style of this project) ──
 
-    private sealed class StubAuthenticator(bool result, string username = "admin") : IAdminAuthenticator
+    private sealed class StubAuthenticator(bool result, string username = "admin", bool configured = true) : IAdminAuthenticator
     {
-        public bool IsConfigured => true;
+        public bool IsConfigured { get; } = configured;
         public string Username { get; } = username;
         public bool Validate(string u, string p) => result;
     }
@@ -130,6 +130,28 @@ public class AccountControllerTests
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ControllerName.Should().Be("Home");
+    }
+
+    [Fact]
+    public void LoginGet_WhenLoginDisabled_RedirectsHomeWithoutShowingForm()
+    {
+        var (controller, _) = Build(new StubAuthenticator(false, configured: false), new StubThrottle());
+
+        var result = controller.Login(returnUrl: null);
+
+        result.Should().BeOfType<RedirectToActionResult>()
+            .Which.ControllerName.Should().Be("Home");
+    }
+
+    [Fact]
+    public void LoginGet_WhenLoginDisabled_HonoursLocalReturnUrl()
+    {
+        var (controller, _) = Build(new StubAuthenticator(false, configured: false), new StubThrottle());
+
+        var result = controller.Login(returnUrl: "/Clusters");
+
+        result.Should().BeOfType<LocalRedirectResult>()
+            .Which.Url.Should().Be("/Clusters");
     }
 
     // ── Login (POST) ──
