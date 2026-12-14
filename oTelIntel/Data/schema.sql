@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS DataProtectionKeys (
     Xml          TEXT NOT NULL
 );
 
--- Migrations: applied once, idempotent — failures are silently swallowed by DatabaseInitializer
+-- Migrations: run on every start, idempotent — DatabaseInitializer ignores "already applied" failures (duplicate column, no such column or table) and prints a warning for any other
 ALTER TABLE Clusters ADD COLUMN UseInClusterConfig INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE Clusters ADD COLUMN KubeConfigContent TEXT;
 ALTER TABLE Clusters DROP COLUMN KubeConfigPath;

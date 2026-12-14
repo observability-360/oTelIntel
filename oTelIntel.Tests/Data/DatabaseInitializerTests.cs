@@ -639,6 +639,70 @@ public class DatabaseInitializerTests
     }
 
     [Fact]
+    public void ApplyMigrations_OnUpToDateDatabase_ReportsNoUnexpectedFailures()
+    {
+        // Every migration on a database that already has the current schema must either succeed or
+        // fail as "already applied". Anything else would print a startup warning on every run.
+        var cs = UniqueConnectionString();
+        using var connection = new SqliteConnection(cs);
+        connection.Open();
+        DatabaseInitializer.Initialize(cs);
+
+        var failures = DatabaseInitializer.ApplyMigrations(connection, DatabaseInitializer.LoadSchema().Migrations);
+
+        failures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyMigrations_ReportsUnexpectedFailureAndKeepsGoing()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+
+        var failures = DatabaseInitializer.ApplyMigrations(connection,
+            "CREATE TABLE T (Id INTEGER); NOT VALID SQL; CREATE TABLE U (Id INTEGER);");
+
+        failures.Should().ContainSingle().Which.Should().Contain("syntax error");
+        connection.Query<string>("SELECT name FROM sqlite_master WHERE type = 'table'")
+            .Should().Contain(["T", "U"]);
+    }
+
+    [Theory]
+    [InlineData("ALTER TABLE T ADD COLUMN Id INTEGER")]           // duplicate column name
+    [InlineData("ALTER TABLE T DROP COLUMN Missing")]             // no such column
+    [InlineData("SELECT Missing FROM T")]                         // no such column
+    [InlineData("DROP TABLE Missing")]                            // no such table
+    [InlineData("INSERT INTO T (Id) SELECT Id FROM Missing")]     // no such table
+    public void IsAlreadyApplied_ForChangeAlreadyInPlace_ReturnsTrue(string statement)
+    {
+        var ex = ErrorFrom(statement);
+
+        DatabaseInitializer.IsAlreadyApplied(ex).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("NOT VALID SQL")]                                 // syntax error
+    [InlineData("INSERT INTO T (Id) VALUES (NULL)")]              // NOT NULL constraint
+    [InlineData("CREATE TABLE T (Id INTEGER)")]                   // table already exists
+    public void IsAlreadyApplied_ForRealFailure_ReturnsFalse(string statement)
+    {
+        var ex = ErrorFrom(statement);
+
+        DatabaseInitializer.IsAlreadyApplied(ex).Should().BeFalse();
+    }
+
+    private static SqliteException ErrorFrom(string statement)
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        connection.Execute("CREATE TABLE T (Id INTEGER NOT NULL)");
+
+        var act = () => connection.Execute(statement);
+
+        return act.Should().Throw<SqliteException>().Which;
+    }
+
+    [Fact]
     public void Initialize_IsIdempotent_DoesNotThrowOnSecondCall()
     {
         var cs = UniqueConnectionString();
